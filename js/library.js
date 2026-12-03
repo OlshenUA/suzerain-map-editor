@@ -70,6 +70,16 @@ function initLibrary(){
   const d = libGet(id); loadMapData(d && Array.isArray(d.shapes) ? d : JSON.parse(DEFAULT_JSON), id);
 }
 
+// Поточну мапу змінено в іншій вкладці того ж сайту (трекер кампанії передав свої мітки як штампи) —
+// підхоплюємо, якщо тут немає незбережених змін і нічого не малюється. «Назад» повертає попередній стан.
+window.addEventListener('storage', e => {
+  if (!currentMapId || e.key !== libKey(currentMapId) || !e.newValue || saveTimer || drawing || (typeof aiPreview !== 'undefined' && aiPreview)) return;
+  if (e.newValue === snapshot()) return; let d; try { d = JSON.parse(e.newValue); } catch (er) { return; } if (!d || !Array.isArray(d.shapes)) return;
+  pushUndo(); const selId = selected && selected.id; data = d; ensureIds();
+  selected = data.shapes.find(s => s.id === selId) || null; selObj = null; activeVertex = -1;
+  updateTitle(); scheduleRender(0); draw(); renderSide(); setStatus('Збережено в браузері'); toast('Мапу оновлено з трекера кампанії');
+});
+
 // ================= зсув усіх координат (межі, шаблони) =================
 function shiftData(d, dx, dy){ if (!dx && !dy) return;
   const mv = p => { const q = p.slice(); q[0] += dx; q[1] += dy; return q; };
