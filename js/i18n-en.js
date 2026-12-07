@@ -11,6 +11,12 @@ Object.assign(EN, {
   'Тріщина в землі вздовж кривої — сліди землетрусу, розколи.': 'A crack in the ground along the curve — earthquake scars, fissures.',
   'Кратер чи провал: схили штрихуються від краю всередину, густіше на тіньовому боці.': 'A crater or sinkhole: slopes are hatched from the edge inwards, denser on the shadow side.',
   'Розкол по контуру зони, всередині земля лишається як є.': 'A fissure along the zone outline; the ground inside stays as it is.',
+  // ---------- кольори шару ----------
+  'Кольори': 'Colors', 'Вода': 'Water', 'Озера': 'Lakes', 'Печери': 'Caves', 'Без кольору': 'No color',
+  'Насиченість: суша': 'Strength: land', 'Насиченість: вода': 'Strength: water', 'Насиченість: озера': 'Strength: lakes', 'Насиченість: печери': 'Strength: caves',
+  'Суша: свій колір': 'Land: custom color', 'Вода: свій колір': 'Water: custom color', 'Озера: свій колір': 'Lakes: custom color', 'Печери: свій колір': 'Caves: custom color',
+  'Трава': 'Grass', 'Мох': 'Moss', 'Пісок': 'Sand', 'Глина': 'Clay', 'Попіл': 'Ash', 'Грибниця': 'Mycelium',
+  'Море': 'Sea', 'Бірюза': 'Turquoise', 'Безодня': 'Abyss', 'Лава': 'Lava', 'Отрута': 'Poison',
   // ---------- підморок ----------
   'Підморок': 'Underdark', 'Пресет': 'Preset', 'Власні налаштування': 'Custom settings',
   'Верхній підморок (Upperdark)': 'Upper Underdark (Upperdark)', 'Середній підморок (Middledark)': 'Middle Underdark (Middledark)', 'Глибинний підморок (Lowerdark)': 'Deep Underdark (Lowerdark)',

@@ -57,7 +57,7 @@ window.addEventListener('keydown', e => { if (e.target.matches && e.target.match
 
 // ---- рендер з урахуванням шарів ----
 let layerCache = null;
-function layerKey(){ return JSON.stringify([data.layer | 0, data.layers, data.settings, data.seed, W, H]); }
+function layerKey(){ return JSON.stringify([data.layer | 0, data.layers, data.layerColors, data.settings, data.seed, W, H]); }
 function landGeo(n, key){ // геометрія суші іншого шару (для тіней), кешується разом із фоном
   if (layerCache && layerCache.key === key && layerCache.geo[n]) return layerCache.geo[n];
   const geo = withLayer(n, () => buildGeometry()); if (layerCache && layerCache.key === key) layerCache.geo[n] = geo; return geo; }
@@ -117,4 +117,36 @@ function drawRock(g, solidL, scale, cw, ch){
   cg.beginPath(); const R = rng((data.seed | 0) * 17 + 3); for (let i = 0; i < W * H / 9000; i++){ const x = R() * W, y = R() * H, r = 3 + R() * 7; cg.moveTo(x + r, y); cg.arc(x, y, r, 0, Math.PI * 2); }
   cg.lineWidth = .9; cg.globalAlpha = .45; cg.stroke(); cg.globalAlpha = 1; cg.setTransform(1, 0, 0, 1, 0, 0);
   cg.globalCompositeOperation = 'destination-out'; cg.drawImage(solidL, 0, 0); g.drawImage(c, 0, 0);
+}
+
+// ---- кольори суші й води, окремо для кожного шару ----
+// data.layerColors[n] = {land, landA, water, waterA}; без кольору — звичайний папір. Рендер бере колір шару data.layer,
+// тож фони інших шарів (withLayer) малюються їхніми власними кольорами.
+const LAND_SWATCHES = [['Трава', '#8fae5a'], ['Мох', '#5f7a45'], ['Пісок', '#d9b26a'], ['Глина', '#b0703f'], ['Попіл', '#8f887c'], ['Грибниця', '#8a6aa0']];
+const WATER_SWATCHES = [['Море', '#5f8fb4'], ['Бірюза', '#4f9a96'], ['Безодня', '#2f4f66'], ['Болото', '#6b7a46'], ['Лава', '#c4532a'], ['Отрута', '#7aa83a']];
+function layerColors(n){ const all = data.layerColors; return (all && all[n ?? (data.layer | 0)]) || null; }
+function ensureLayerColors(){ if (!data.layerColors || typeof data.layerColors !== 'object' || Array.isArray(data.layerColors)) data.layerColors = {}; const k = data.layer | 0;
+  const c = data.layerColors[k] || (data.layerColors[k] = {}); if (c.landA == null) c.landA = .4; if (c.waterA == null) c.waterA = .4; return c; }
+// акварельна заливка кольором по масці (mask — полотно того ж розміру; cut — що з неї вирізати)
+function washColor(g, mask, cut, color, a, cw, ch, invert){ const c = layer(cw, ch), cg = c.getContext('2d');
+  if (invert){ cg.fillStyle = '#000'; cg.fillRect(0, 0, cw, ch); } else cg.drawImage(mask, 0, 0);
+  if (cut){ cg.globalCompositeOperation = 'destination-out'; cg.drawImage(cut, 0, 0); }
+  cg.globalCompositeOperation = 'source-in'; cg.fillStyle = color; cg.fillRect(0, 0, cw, ch);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.max(0, Math.min(1, a)); g.drawImage(c, 0, 0); g.restore(); }
+// у renderMap: суша — landL; вода — на землі все, що не суша (море, озера, широкі річки), на острові й у підземеллі — лише озера
+function drawLayerColors(g, landL, solidL, mode, cw, ch){ const lc = layerColors(); if (!lc) return;
+  if (lc.water) mode ? washColor(g, solidL, landL, lc.water, lc.waterA ?? .4, cw, ch) : washColor(g, null, landL, lc.water, lc.waterA ?? .4, cw, ch, true);
+  if (lc.land) washColor(g, landL, null, lc.land, lc.landA ?? .4, cw, ch); }
+
+function renderColorSettings(){ const el = document.getElementById('colorBody'); if (!el) return; const lc = ensureLayerColors(), cur = data.layer | 0;
+  const part = (key, name, sw) => `<div class="row"><label>${name}</label><div class="btns" style="gap:4px">`
+    + sw.map(([n, c]) => `<button class="btn solid swatch" data-col="${key}" data-c="${c}" title="${n}" aria-label="${n}" aria-pressed="${(lc[key] || '').toLowerCase() === c}" style="background:${c}"></button>`).join('')
+    + `<input type="color" data-colin="${key}" value="${lc[key] || (key === 'land' ? '#8fae5a' : '#5f8fb4')}" aria-label="${name}: свій колір" class="swatchin">`
+    + `<button class="btn solid sm" data-col="${key}" data-c="" aria-pressed="${!lc[key]}">Без кольору</button></div></div>` + (lc[key] ? slider('Насиченість: ' + name.toLowerCase(), key + 'A', .05, 1, .01, lc) : '');
+  el.innerHTML = (hasLayers() ? `<p class="help" style="padding:0;margin:0 0 8px">${L('Для шару', 'For layer')} «${layerName(cur)}».</p>` : '')
+    + part('land', cur < 0 ? 'Печери' : 'Суша', LAND_SWATCHES) + part('water', cur === 0 ? 'Вода' : 'Озера', WATER_SWATCHES);
+  bindSliders(el, lc, () => changed());
+  el.querySelectorAll('[data-col]').forEach(b => b.addEventListener('click', () => { pushUndo(); const c = ensureLayerColors(); if (b.dataset.c) c[b.dataset.col] = b.dataset.c; else delete c[b.dataset.col]; changed(); renderColorSettings(); }));
+  el.querySelectorAll('[data-colin]').forEach(inp => { let u = false; inp.addEventListener('input', () => { if (!u){ pushUndo(); u = true; } ensureLayerColors()[inp.dataset.colin] = inp.value; changed(); });
+    inp.addEventListener('change', () => { u = false; renderColorSettings(); }); });
 }

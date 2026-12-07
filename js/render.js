@@ -443,6 +443,7 @@ function renderMap(scale, withDecor, noFrame, opts){
   // tint
   const tint = layer(cw, ch), tg = tint.getContext('2d'); tg.drawImage(landL, 0, 0); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = PAPER_L; tg.fillRect(0, 0, cw, ch);
   g.globalAlpha = .55; g.drawImage(tint, 0, 0); g.globalAlpha = 1;
+  drawLayerColors(g, landL, solidL, mode, cw, ch); // layers.js: свої кольори суші й води
   if (mode === 'cave') drawRock(g, solidL, scale, cw, ch);
   // coast path (all edges)
   const coast = new Path2D(); for (const l of geo.lands.concat(geo.lakes)) coast.addPath(pathOf(l.rough, true));
