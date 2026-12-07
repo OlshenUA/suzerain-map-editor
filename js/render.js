@@ -448,22 +448,30 @@ function renderMap(scale, withDecor, noFrame, opts){
   const coast = new Path2D(); for (const l of geo.lands.concat(geo.lakes)) coast.addPath(pathOf(l.rough, true));
   // ripples (sea and lakes only, never inside rivers)
   const tmp = layer(cw, ch), mg = tmp.getContext('2d');
-  for (const [d, w, a, dash] of mode ? [] : [[38, .7, .2, [14, 3, 6, 3]], [25, .9, .33, [14, 3, 6, 3]], [15, 1.1, .52, null], [7, 1.4, .75, null]]){
+  // у підземеллі брижі лише в озерах (довкола — скеля), на острові — жодних
+  const cave = mode === 'cave'; let rCoast = coast, lakeM = null;
+  if (cave){ rCoast = new Path2D(); for (const l of geo.lakes) rCoast.addPath(pathOf(l.rough, true)); lakeM = layer(cw, ch); const lm = lakeM.getContext('2d'); S(lm); lm.fillStyle = '#000'; for (const l of geo.lakes) lm.fill(pathOf(l.rough, true)); }
+  const ripples = mode === 'island' || (cave && !geo.lakes.length) ? [] : cave ? [[15, 1.1, .45, null], [7, 1.4, .7, null]] : [[38, .7, .2, [14, 3, 6, 3]], [25, .9, .33, [14, 3, 6, 3]], [15, 1.1, .52, null], [7, 1.4, .75, null]];
+  for (const [d, w, a, dash] of ripples){
     mg.setTransform(1, 0, 0, 1, 0, 0); mg.clearRect(0, 0, cw, ch); S(mg); mg.lineJoin = 'round';
-    mg.globalCompositeOperation = 'source-over'; mg.strokeStyle = INK; mg.lineWidth = 2*d + w; mg.setLineDash(dash || []); mg.stroke(coast); mg.setLineDash([]);
-    mg.globalCompositeOperation = 'destination-out'; mg.lineWidth = 2*d - w; mg.stroke(coast);
+    mg.globalCompositeOperation = 'source-over'; mg.strokeStyle = INK; mg.lineWidth = 2*d + w; mg.setLineDash(dash || []); mg.stroke(rCoast); mg.setLineDash([]);
+    mg.globalCompositeOperation = 'destination-out'; mg.lineWidth = 2*d - w; mg.stroke(rCoast);
     mg.strokeStyle = '#000'; for (const r of wide) strokeRiver(mg, r, 4);
     mg.setTransform(1, 0, 0, 1, 0, 0); mg.drawImage(landL, 0, 0);
+    if (lakeM){ mg.globalCompositeOperation = 'destination-in'; mg.drawImage(lakeM, 0, 0); }
     g.globalAlpha = a; g.drawImage(tmp, 0, 0); g.globalAlpha = 1; }
   mg.globalCompositeOperation = 'source-over';
   // shore lines: drawn double width, then kept only on the land side, so sea, lakes and wide rivers merge into one water body
   const cl = layer(cw, ch), cg = cl.getContext('2d');
   const one = layer(cw, ch), og = one.getContext('2d');
+  // працюємо лише в рамці фігури: на мапах із сотнями фігур (тунелі підмороку) це в рази швидше
+  let prevR = null;
   for (let i = 0; i < geo.lands.length; i++){ const l = geo.lands[i];
+    const rx = Math.max(0, Math.floor((l.bb[0] - 8) * scale)), ry = Math.max(0, Math.floor((l.bb[1] - 8) * scale)), rw = Math.min(cw, Math.ceil((l.bb[2] + 8) * scale)) - rx, rh = Math.min(ch, Math.ceil((l.bb[3] + 8) * scale)) - ry; if (rw <= 0 || rh <= 0) continue;
     const others = geo.lands.filter((o, j) => j !== i && !(o.bb[0] > l.bb[2] || o.bb[2] < l.bb[0] || o.bb[1] > l.bb[3] || o.bb[3] < l.bb[1]));
-    og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, cw, ch); S(og); og.globalCompositeOperation = 'source-over'; og.strokeStyle = INK; og.lineWidth = 6; og.lineJoin = 'round'; og.stroke(pathOf(l.rough, true));
+    og.setTransform(1, 0, 0, 1, 0, 0); if (prevR) og.clearRect(prevR[0], prevR[1], prevR[2], prevR[3]); og.clearRect(rx, ry, rw, rh); S(og); og.globalCompositeOperation = 'source-over'; og.strokeStyle = INK; og.lineWidth = 6; og.lineJoin = 'round'; og.stroke(pathOf(l.rough, true));
     if (others.length){ og.globalCompositeOperation = 'destination-out'; og.fillStyle = '#000'; for (const o of others) og.fill(pathOf(o.rough, true)); }
-    og.setTransform(1, 0, 0, 1, 0, 0); cg.drawImage(one, 0, 0); }
+    og.setTransform(1, 0, 0, 1, 0, 0); cg.drawImage(one, rx, ry, rw, rh, rx, ry, rw, rh); prevR = [rx, ry, rw, rh]; }
   og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, cw, ch); og.globalCompositeOperation = 'source-over'; S(og); og.strokeStyle = INK; og.lineJoin = 'round';
   og.lineWidth = 5.2; for (const l of geo.lakes) og.stroke(pathOf(l.rough, true));
   for (const r of wide) strokeRiver(og, r, 5.2);

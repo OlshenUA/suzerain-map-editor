@@ -11,6 +11,12 @@ Object.assign(EN, {
   'Тріщина в землі вздовж кривої — сліди землетрусу, розколи.': 'A crack in the ground along the curve — earthquake scars, fissures.',
   'Кратер чи провал: схили штрихуються від краю всередину, густіше на тіньовому боці.': 'A crater or sinkhole: slopes are hatched from the edge inwards, denser on the shadow side.',
   'Розкол по контуру зони, всередині земля лишається як є.': 'A fissure along the zone outline; the ground inside stays as it is.',
+  // ---------- підморок ----------
+  'Підморок': 'Underdark', 'Пресет': 'Preset', 'Власні налаштування': 'Custom settings',
+  'Верхній підморок (Upperdark)': 'Upper Underdark (Upperdark)', 'Середній підморок (Middledark)': 'Middle Underdark (Middledark)', 'Глибинний підморок (Lowerdark)': 'Deep Underdark (Lowerdark)',
+  'Відстань між печерами': 'Distance between caverns', 'Розмір печер': 'Cavern size', 'Ширина тунелів': 'Tunnel width', 'Звивистість': 'Winding',
+  'Петлі (обхідні шляхи)': 'Loops (alternate routes)', 'Тупики': 'Dead ends', 'Розширення в тунелях': 'Chambers in tunnels', 'Величезні зали': 'Huge vaults',
+  'Підземні озера': 'Underground lakes', 'Грибні ліси': 'Fungus forests',
   // ---------- шари ----------
   'Шар вище (PageUp)': 'Layer up (PageUp)', 'Шар нижче (PageDown)': 'Layer down (PageDown)', 'Шари': 'Layers', 'Вихід на шар': 'Exit to layer', 'Немає': 'None',
   'Штамп буде видно й на тому шарі — наприклад, печеру на землі й у підземеллі.': 'The stamp also shows on that layer — e.g. a cave on the ground and underground.',
